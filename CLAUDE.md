@@ -41,6 +41,10 @@ npm run typecheck
 npm run format:check
 ```
 
+## Git
+
+Work on `main`: commit and push there directly, without feature branches or pull requests.
+
 ## Pitfalls
 
 - Validated `query` and `params` live in `res.locals.query` / `res.locals.params`; `req.query` and `req.params` stay raw. Only `body` replaces `req.body`. Type them via `Response<unknown, { query: ... }>` as in `src/media/media.controller.ts`.
