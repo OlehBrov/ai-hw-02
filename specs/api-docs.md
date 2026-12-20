@@ -4,30 +4,34 @@ Status: in progress (see `ROADMAP.md`).
 
 ## Goal
 
-Anyone with an HTTP client can learn the whole mediateka-api contract and try it from a browser, without reading the code. The contract lives in one OpenAPI file, `docs/openapi.yaml`, and stays true to the code: every change to an endpoint changes the spec in the same piece of work.
+A developer running the app locally can learn the whole mediateka-api contract and try it from a browser, without reading the code. The contract lives in one OpenAPI file, `docs/openapi.yaml`, and stays true to the code: every change to an endpoint changes the spec in the same piece of work.
 
 ## Behaviour
 
 Done when:
 
-1. `GET /api-docs` serves a Swagger UI page in every environment (`development`, `test`, `production`), with no login.
-2. `GET /api-docs/openapi.yaml` serves `docs/openapi.yaml` as it is, in every environment, with no login. The Swagger UI page shows this file.
-3. The spec describes every endpoint under `/auth` and `/media` as the code behaves **today**, including where the code differs from `PRD.md` (see Edge cases). Where `PRD.md` and the code disagree, the spec follows the code until the code changes.
-4. Each endpoint lists every status it returns, each with a response body schema and one example:
+1. In `development`, `GET /api-docs` serves a Swagger UI page with no login.
+2. In `development`, `GET /api-docs/openapi.yaml` serves `docs/openapi.yaml` as it is, with no login. The Swagger UI page shows this file.
+3. In `production`, `GET /api-docs` and `GET /api-docs/openapi.yaml` return `404`, the same response as any unknown path.
+4. The spec describes every endpoint under `/auth` and `/media` as the code behaves **today**, including where the code differs from `PRD.md` (see Edge cases). Where `PRD.md` and the code disagree, the spec follows the code until the code changes.
+5. Each endpoint describes what it accepts: the request body, query parameters and path parameters, with their types, limits and defaults. Each endpoint describes its success response: status, body schema and one example.
+6. Each endpoint lists every error status it returns, each with a response body schema and one example:
    - `400` has the body `{ message, errors: { <field>: [...] } }`;
    - every other error status has the body `{ message }`.
-5. The rating rule (PRD rule 9) has its own `400` example: `errors.rating` with `"Rating is allowed only for completed items"`.
-6. Authentication is described as the `session` cookie. Every protected endpoint is marked as needing it. The API description explains the order: call `POST /auth/login` or `POST /auth/register` first, then the other endpoints.
-7. In Swagger UI, "Try it out" works end to end: after login or register on the page, `GET /auth/me` and every `/media` endpoint succeed with no extra step from the user.
-8. The spec is written in English.
-9. `npm test` fails when either of these is false:
-   - the spec is valid OpenAPI;
-   - the set of "method + path" pairs in the spec equals the set of routes the app serves.
-10. `README.md` tells the reader that the docs are at `/api-docs`.
+7. The rating rule (PRD rule 9) has its own `400` example: `errors.rating` with `"Rating is allowed only for completed items"`.
+8. Authentication is described as the `session` cookie. Every protected endpoint is marked as needing it. The API description explains the order: call `POST /auth/login` or `POST /auth/register` first, then the other endpoints.
+9. From `/api-docs` a user can log in as the seed's demo user (`demo@example.com` / `password123`) and run a request: the example body of `POST /auth/login` holds these credentials, and after login `GET /auth/me` and every `/media` endpoint succeed in "Try it out" with no extra step from the user.
+10. The spec is written in English.
+11. `npm test` fails when either of these is false:
+    - the spec is valid OpenAPI;
+    - the set of "method + path" pairs in the spec equals the set of routes the app serves.
+12. `README.md` tells the reader that the docs are at `/api-docs` in `development`.
+13. The Docs section of `CLAUDE.md` has a line saying that `docs/openapi.yaml` is updated whenever an endpoint changes.
 
 ## Edge cases
 
 - The response of `/api-docs` and `/api-docs/openapi.yaml` is the same with a valid session cookie, an expired one, or none.
+- When the database has no demo user (the seed was not loaded), logging in with the demo credentials returns `401` `"Invalid email or password"`, as for any unknown email.
 - In "Try it out", a protected endpoint called before login or after logout returns `401` `{ "message": "Unauthorized" }`, as documented.
 - Places where the spec describes the code, not `PRD.md`:
   - `PATCH /media/:id` accepts `type` (PRD rule 15 is not implemented);
@@ -56,5 +60,4 @@ Done when:
 - Are `/api-docs` and `/api-docs/openapi.yaml` themselves described in the spec, and does the route check in `npm test` count them?
 - What does a path under `/api-docs` other than the two above (e.g. `/api-docs/foo`) return?
 - What version does the spec state for the API, and when does it change?
-- May the examples use the seed's demo account (`demo@example.com` / `password123`), or only made-up values?
-- Is "Try it out" wanted in `production` as well, where it sends real requests to real data?
+- Does `NODE_ENV=test` serve the docs like `development`, or return `404` like `production`?
