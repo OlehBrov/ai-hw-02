@@ -1,6 +1,6 @@
 # Feature: Filter the media list by type
 
-Status: in progress (see `ROADMAP.md`).
+Status: done (see `ROADMAP.md`).
 
 ## Goal
 

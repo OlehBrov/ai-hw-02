@@ -138,12 +138,17 @@ paths:
       summary: List media items
       description: |
         The current user's items, newest first, paginated.
+        `type` filters by one or more types: repeat it for several types
+        (`?type=book&type=movie`); an item matches any of them, and it must also
+        match `status` when both are given.
         With `sort=rating`, items are ordered by rating in the direction of `order`
         (`desc` by default). Items without a rating come last in both directions.
         Items with the same rating, and items without a rating, come newest first.
-        Sorting combines with the `status` filter and pagination.
-        The response says which order was applied in `sort` and `order`.
-        A page past the last one returns an empty `items` list.
+        Sorting combines with the `status` and `type` filters and pagination.
+        The response says which order was applied in `sort` and `order`, and which
+        types were requested in `type`.
+        Page 1 always exists, even for an empty list; a page past the last one
+        returns `404`.
         Unknown query parameters are ignored.
       security:
         - sessionCookie: []
@@ -153,6 +158,19 @@ paths:
           description: Only items with this status.
           schema:
             $ref: "#/components/schemas/MediaStatus"
+        - name: type
+          in: query
+          description: |
+            Only items of these types. Repeat the parameter for several types;
+            an item matches any one of them. Letter case and surrounding spaces
+            are ignored, and a repeated type counts once.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/MediaType"
+          example: [book, movie]
         - name: sort
           in: query
           description: Sort by rating. Leave it out for the default order, newest first.
@@ -203,6 +221,26 @@ paths:
                     perPage: 20
                     totalItems: 44
                     totalPages: 3
+                    type: null
+                    sort: null
+                    order: null
+                filteredByType:
+                  summary: Items of several types
+                  value:
+                    items:
+                      - id: 44
+                        title: Dune
+                        type: book
+                        status: completed
+                        rating: 5
+                        completedAt: "2026-11-02T18:30:00.000Z"
+                        createdAt: "2026-10-01T09:00:00.000Z"
+                        updatedAt: "2026-11-02T18:30:00.000Z"
+                    page: 1
+                    perPage: 20
+                    totalItems: 1
+                    totalPages: 1
+                    type: [book, movie]
                     sort: null
                     order: null
                 sortedByRating:
@@ -229,22 +267,14 @@ paths:
                     perPage: 2
                     totalItems: 44
                     totalPages: 22
+                    type: null
                     sort: rating
                     order: desc
-                pastLastPage:
-                  summary: A page past the last one
-                  value:
-                    items: []
-                    page: 10
-                    perPage: 20
-                    totalItems: 44
-                    totalPages: 3
-                    sort: null
-                    order: null
         "400":
           description: |
-            Invalid query parameter, including an unknown or empty `sort` or `order`,
-            and `order` without `sort=rating`.
+            Invalid query parameter, including an unknown or empty `type` (the whole
+            request fails even when other `type` values are valid), an unknown or
+            empty `sort` or `order`, and `order` without `sort=rating`.
           content:
             application/json:
               schema:
@@ -257,6 +287,13 @@ paths:
                     errors:
                       perPage:
                         - "Too big: expected number to be <=100"
+                unknownType:
+                  summary: Unknown type value
+                  value:
+                    message: 'type.1: Invalid option: expected one of "book"|"movie"|"series"|"game"'
+                    errors:
+                      type:
+                        - 'Invalid option: expected one of "book"|"movie"|"series"|"game"'
                 unknownSort:
                   summary: Unknown sort value
                   value:
@@ -273,6 +310,14 @@ paths:
                         - "order is allowed only with sort=rating"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: A page past the last one. Page 1 always exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Page not found
     post:
       tags: [media]
       summary: Create a media item
@@ -637,7 +682,8 @@ components:
 
     MediaPage:
       type: object
-      required: [items, page, perPage, totalItems, totalPages, sort, order]
+      required:
+        [items, page, perPage, totalItems, totalPages, type, sort, order]
       properties:
         items:
           type: array
@@ -651,6 +697,13 @@ components:
           type: integer
         totalPages:
           type: integer
+        type:
+          type: [array, "null"]
+          items:
+            $ref: "#/components/schemas/MediaType"
+          description: |
+            The requested types, lower case, each once, in the order the request
+            first gives them; `null` without `type`.
         sort:
           type: [string, "null"]
           enum: [rating, null]

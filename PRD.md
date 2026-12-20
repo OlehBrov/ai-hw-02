@@ -10,7 +10,7 @@ Users: individuals with their own account. Each user sees and changes only their
 
 - **Accounts**: register with email and password (registering also logs in), log in, log out, see the current user. Sessions are cookie-based and last 7 days.
 - **Media list**: create, read, update and delete media items. An item has a title, a type (`book`, `movie`, `series`, `game`), a status (`planned`, `in_progress`, `completed`), an optional rating and a completion date.
-- **Listing**: the user's items, newest first, paginated, optionally filtered by status and optionally sorted by rating.
+- **Listing**: the user's items, newest first, paginated, optionally filtered by status and by one or more types, and optionally sorted by rating.
 
 ## Business rules
 
@@ -37,7 +37,7 @@ Media items:
 
 Listing:
 
-16. Items are ordered newest first; a page holds 20 items by default and at most 100. The list can instead be sorted by rating, highest or lowest first (highest by default). Items without a rating come last in both directions; items with the same rating, and items without one, come newest first.
+16. Items are ordered newest first; a page holds 20 items by default and at most 100. The list can instead be sorted by rating, highest or lowest first (highest by default). Items without a rating come last in both directions; items with the same rating, and items without one, come newest first. The list can be filtered by one or more types; an item matches any of the given types and, when a status is also given, that status too. Page 1 always exists, even for an empty list; a page past the last one is a `404`.
 
 ## Out of scope for now
 
@@ -47,8 +47,7 @@ Listing:
 ## Open questions
 
 - Duplicate titles (rule 14): does the comparison ignore letter case, so that "Dune" and "dune" are duplicates?
-- Listing: which other filters and sort orders are needed (by type, title search, by completion date)?
-- Listing: should a page past the last one return an empty list (current behaviour) or an error?
+- Listing: which other filters and sort orders are needed (title search, by completion date)?
 - Statuses and types: is the current set final, or are more needed (e.g. `dropped`, `on_hold`, other media types)?
 - Process: which tests and checks must pass before a change is handed over, and is test-first development required?
 - Roadmap: the next features and tasks are not defined yet.

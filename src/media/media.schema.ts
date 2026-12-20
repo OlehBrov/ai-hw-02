@@ -28,12 +28,23 @@ export const updateMediaSchema = z
     when: (payload) => payload.issues.length === 0,
   });
 
+// One `type` gives a string, a repeated `type` gives an array. Values ignore
+// letter case and surrounding spaces; a repeated type counts once, and the
+// rest keep the order the request first gives them.
+export const mediaTypeFilterSchema = z
+  .preprocess(
+    (value): unknown[] => (Array.isArray(value) ? value : [value]),
+    z.array(z.string().trim().toLowerCase().pipe(mediaTypeSchema)),
+  )
+  .transform((types) => [...new Set(types)]);
+
 export const mediaSortSchema = z.literal("rating");
 export const sortOrderSchema = z.enum(["asc", "desc"]);
 
 export const listMediaQuerySchema = z
   .object({
     status: mediaStatusSchema.optional(),
+    type: mediaTypeFilterSchema.optional(),
     sort: mediaSortSchema.optional(),
     order: sortOrderSchema.optional(),
     page: z.coerce.number().int().min(1).default(1),
@@ -51,6 +62,7 @@ export const mediaIdParamsSchema = z.object({
 });
 
 export type MediaStatusValue = z.infer<typeof mediaStatusSchema>;
+export type MediaTypeValue = z.infer<typeof mediaTypeSchema>;
 export type MediaSortValue = z.infer<typeof mediaSortSchema>;
 export type SortOrderValue = z.infer<typeof sortOrderSchema>;
 export type CreateMediaInput = z.infer<typeof createMediaSchema>;

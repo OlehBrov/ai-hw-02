@@ -6,11 +6,13 @@ import type {
   CreateMediaInput,
   MediaSortValue,
   MediaStatusValue,
+  MediaTypeValue,
   SortOrderValue,
   UpdateMediaInput,
 } from "./media.schema.ts";
 
 const MEDIA_NOT_FOUND = "Media item not found";
+const PAGE_NOT_FOUND = "Page not found";
 
 const mediaSelect = {
   id: true,
@@ -29,6 +31,7 @@ export type MediaItem = Prisma.MediaItemGetPayload<{
 
 type ListParams = {
   status?: MediaStatusValue;
+  type?: MediaTypeValue[];
   sort?: MediaSortValue;
   order?: SortOrderValue;
   page: number;
@@ -41,6 +44,7 @@ type MediaPage = {
   perPage: number;
   totalItems: number;
   totalPages: number;
+  type: MediaTypeValue[] | null;
   sort: MediaSortValue | null;
   order: SortOrderValue | null;
 };
@@ -53,9 +57,9 @@ const NEWEST_FIRST = [
 
 export async function list(
   userId: number,
-  { status, sort, order, page, perPage }: ListParams,
+  { status, type, sort, order, page, perPage }: ListParams,
 ): Promise<MediaPage> {
-  const where = { userId, status };
+  const where = { userId, status, type: type && { in: type } };
   const appliedOrder = sort === undefined ? null : (order ?? "desc");
   const orderBy: Prisma.MediaItemOrderByWithRelationInput[] =
     appliedOrder === null
@@ -71,12 +75,18 @@ export async function list(
     }),
     prisma.mediaItem.count({ where }),
   ]);
+  const totalPages = Math.ceil(totalItems / perPage);
+  // Page 1 always exists, even for an empty list.
+  if (page > 1 && page > totalPages) {
+    throw createError(404, PAGE_NOT_FOUND);
+  }
   return {
     items,
     page,
     perPage,
     totalItems,
-    totalPages: Math.ceil(totalItems / perPage),
+    totalPages,
+    type: type ?? null,
     sort: sort ?? null,
     order: appliedOrder,
   };
