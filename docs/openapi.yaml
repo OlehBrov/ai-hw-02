@@ -138,6 +138,11 @@ paths:
       summary: List media items
       description: |
         The current user's items, newest first, paginated.
+        With `sort=rating`, items are ordered by rating in the direction of `order`
+        (`desc` by default). Items without a rating come last in both directions.
+        Items with the same rating, and items without a rating, come newest first.
+        Sorting combines with the `status` filter and pagination.
+        The response says which order was applied in `sort` and `order`.
         A page past the last one returns an empty `items` list.
         Unknown query parameters are ignored.
       security:
@@ -148,6 +153,19 @@ paths:
           description: Only items with this status.
           schema:
             $ref: "#/components/schemas/MediaStatus"
+        - name: sort
+          in: query
+          description: Sort by rating. Leave it out for the default order, newest first.
+          schema:
+            type: string
+            enum: [rating]
+        - name: order
+          in: query
+          description: Direction of the rating sort. Allowed only with `sort=rating`.
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
         - name: page
           in: query
           schema:
@@ -185,6 +203,34 @@ paths:
                     perPage: 20
                     totalItems: 44
                     totalPages: 3
+                    sort: null
+                    order: null
+                sortedByRating:
+                  summary: Items sorted by rating, highest first
+                  value:
+                    items:
+                      - id: 44
+                        title: Dune
+                        type: book
+                        status: completed
+                        rating: 5
+                        completedAt: "2026-11-02T18:30:00.000Z"
+                        createdAt: "2026-10-01T09:00:00.000Z"
+                        updatedAt: "2026-11-02T18:30:00.000Z"
+                      - id: 12
+                        title: Arrival
+                        type: movie
+                        status: completed
+                        rating: 4
+                        completedAt: "2026-09-12T20:00:00.000Z"
+                        createdAt: "2026-09-01T09:00:00.000Z"
+                        updatedAt: "2026-09-12T20:00:00.000Z"
+                    page: 1
+                    perPage: 2
+                    totalItems: 44
+                    totalPages: 22
+                    sort: rating
+                    order: desc
                 pastLastPage:
                   summary: A page past the last one
                   value:
@@ -193,17 +239,38 @@ paths:
                     perPage: 20
                     totalItems: 44
                     totalPages: 3
+                    sort: null
+                    order: null
         "400":
-          description: Invalid query parameter.
+          description: |
+            Invalid query parameter, including an unknown or empty `sort` or `order`,
+            and `order` without `sort=rating`.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ValidationError"
-              example:
-                message: "perPage: Too big: expected number to be <=100"
-                errors:
-                  perPage:
-                    - "Too big: expected number to be <=100"
+              examples:
+                perPageTooBig:
+                  summary: perPage above the limit
+                  value:
+                    message: "perPage: Too big: expected number to be <=100"
+                    errors:
+                      perPage:
+                        - "Too big: expected number to be <=100"
+                unknownSort:
+                  summary: Unknown sort value
+                  value:
+                    message: 'sort: Invalid input: expected "rating"'
+                    errors:
+                      sort:
+                        - 'Invalid input: expected "rating"'
+                orderWithoutSort:
+                  summary: order without sort=rating
+                  value:
+                    message: "order: order is allowed only with sort=rating"
+                    errors:
+                      order:
+                        - "order is allowed only with sort=rating"
         "401":
           $ref: "#/components/responses/Unauthorized"
     post:
@@ -570,7 +637,7 @@ components:
 
     MediaPage:
       type: object
-      required: [items, page, perPage, totalItems, totalPages]
+      required: [items, page, perPage, totalItems, totalPages, sort, order]
       properties:
         items:
           type: array
@@ -584,6 +651,14 @@ components:
           type: integer
         totalPages:
           type: integer
+        sort:
+          type: [string, "null"]
+          enum: [rating, null]
+          description: The applied sort; `null` for the default order, newest first.
+        order:
+          type: [string, "null"]
+          enum: [asc, desc, null]
+          description: The applied direction of the rating sort; `null` without `sort`.
 
     CreateMediaInput:
       type: object

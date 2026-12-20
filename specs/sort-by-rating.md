@@ -1,6 +1,6 @@
 # Feature: Sort the media list by rating
 
-Status: in progress (see `ROADMAP.md`).
+Status: done (see `ROADMAP.md`).
 
 ## Goal
 
