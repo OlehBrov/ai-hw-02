@@ -12,7 +12,7 @@ Done when:
 
 1. In `development`, `GET /api-docs` serves a Swagger UI page with no login.
 2. In `development`, `GET /api-docs/openapi.yaml` serves `docs/openapi.yaml` as it is, with no login. The Swagger UI page shows this file.
-3. In `production`, `GET /api-docs` and `GET /api-docs/openapi.yaml` return `404`, the same response as any unknown path.
+3. In `production` and `test`, `GET /api-docs` and `GET /api-docs/openapi.yaml` return `404`, the same response as any unknown path.
 4. The spec describes every endpoint under `/auth` and `/media` as the code behaves **today**, including where the code differs from `PRD.md` (see Edge cases). Where `PRD.md` and the code disagree, the spec follows the code until the code changes.
 5. Each endpoint describes what it accepts: the request body, query parameters and path parameters, with their types, limits and defaults. Each endpoint describes its success response: status, body schema and one example.
 6. Each endpoint lists every error status it returns, each with a response body schema and one example:
@@ -60,4 +60,3 @@ Done when:
 - Are `/api-docs` and `/api-docs/openapi.yaml` themselves described in the spec, and does the route check in `npm test` count them?
 - What does a path under `/api-docs` other than the two above (e.g. `/api-docs/foo`) return?
 - What version does the spec state for the API, and when does it change?
-- Does `NODE_ENV=test` serve the docs like `development`, or return `404` like `production`?
