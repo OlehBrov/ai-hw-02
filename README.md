@@ -43,6 +43,12 @@ Stack: Node.js 24, Express 5, Prisma 7 with SQLite, Zod 4.
 
 The demo user has 44 media items.
 
+## API documentation
+
+While `npm run dev` is running, open `http://localhost:3000/api-docs`. The page describes every endpoint and lets you send requests: run `POST /auth/login` with the example body to log in as the demo user, then try the other endpoints. The spec itself is `docs/openapi.yaml`, also served at `http://localhost:3000/api-docs/openapi.yaml`.
+
+The documentation is served only when `NODE_ENV=development` is set (`.env.example` sets it). With any other value, or with no `NODE_ENV` at all, `/api-docs` returns 404. If your `.env` was created before this line was added to `.env.example`, add `NODE_ENV=development` to it.
+
 ## Try it with curl
 
 The API uses a session cookie. Log in and save the cookie to `cookies.txt`:

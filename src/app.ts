@@ -2,10 +2,19 @@ import cookieParser from "cookie-parser";
 import express from "express";
 import { pinoHttp } from "pino-http";
 import { authRouter } from "./auth/auth.router.ts";
+import { isExplicitDevelopment } from "./config/env.ts";
+import { docsRouter } from "./docs/docs.router.ts";
 import { logger } from "./logger.ts";
 import { mediaRouter } from "./media/media.router.ts";
 import { errorHandler } from "./middleware/error-handler.ts";
 import { notFound } from "./middleware/not-found.ts";
+
+// Every router of the API, by mount path. docs/openapi.yaml describes exactly
+// these routes; src/docs/openapi.test.ts checks it.
+export const apiRouters = {
+  "/auth": authRouter,
+  "/media": mediaRouter,
+};
 
 export const app = express();
 
@@ -26,8 +35,13 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
-app.use("/auth", authRouter);
-app.use("/media", mediaRouter);
+for (const [mountPath, router] of Object.entries(apiRouters)) {
+  app.use(mountPath, router);
+}
+
+if (isExplicitDevelopment) {
+  app.use("/api-docs", docsRouter);
+}
 
 app.use(notFound);
 app.use(errorHandler);

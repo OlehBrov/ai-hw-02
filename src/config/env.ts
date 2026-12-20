@@ -23,3 +23,7 @@ function parseEnv(): Env {
 }
 
 export const env = parseEnv();
+
+// True only when NODE_ENV is set to "development", not when it falls back to
+// the default: a production server that forgets NODE_ENV keeps these off.
+export const isExplicitDevelopment = process.env["NODE_ENV"] === "development";
